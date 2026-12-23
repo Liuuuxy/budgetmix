@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>What Should We Collect Next? Budget-Aware Data Mixture Allocation for Policy Hill Climbing</title>
+  <meta name="description" content="BudgetMix adapts robot demonstration collection to the cost and learning benefit of each source. A paper by Xinyuan Liu and Ransalu Senanayake at Arizona State University.">
+  <link rel="preload" href="fonts/DMSans_700Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script defer src="model.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="file" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5z" fill="currentColor"/><path d="M14 2v6h5M8.5 12h7m-7 4h5" stroke="#333" stroke-width="1.7"/></symbol>
+  <symbol id="video" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="4" fill="currentColor"/><path d="M10 9v6l5-3z" fill="#333" stroke="#333"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M2 6h4m4 0h12M2 12h12m4 0h4M2 18h6m4 0h10"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></symbol>
+  <symbol id="movie" viewBox="0 0 24 24"><path d="M6 4.75a1.42 1.42 0 0 1 2.17-1.19l12 7.25a1.4 1.4 0 0 1 0 2.38l-12 7.25A1.42 1.42 0 0 1 6 19.25z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M7.5 5v14m9-14v14" stroke-width="4"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M4 4v16h17M9 15v-3m5 3V5m5 10V9"/></symbol>
+  <symbol id="rotate" viewBox="0 0 24 24"><path d="M3.5 10a8.5 8.5 0 1 1 2.1 8M3.5 4.5V10H9"/></symbol>
+</svg>
+<a href="#main" class="skip">Skip to content</a>
+<header id="overview">
+  <h1>What Should We Collect Next?<span>Budget-Aware Data Mixture Allocation for Policy Hill Climbing</span></h1>
+  <p class="authors"><a href="https://liuuuxy.github.io/">Xinyuan Liu</a>, <a href="https://www.ransalu.com/">Ransalu Senanayake</a></p>
+  <p class="school">Arizona State University</p>
+  <nav aria-label="Paper resources">
+    <a href="BudgetMix.pdf" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#file"/></svg>Paper</a>
+    <a href="#demos"><svg aria-hidden="true"><use href="#video"/></svg>Robot Videos</a>
+    <a href="#method"><svg aria-hidden="true"><use href="#tune"/></svg>Interactive Demo</a>
+    <a href="#results"><svg aria-hidden="true"><use href="#bars"/></svg>Results</a>
+  </nav>
+</header>
+<main id="main">
+  <figure class="teaser">
+    <div class="photographs">
+      <a href="#results" data-study="1"><img src="media/000.png" alt="A gripper pushes a blue cube toward a circular target.">Cube pushing</a>
+      <a href="#results" data-study="0"><img src="media/007.png" alt="A two-arm robot aligns a peg with a hole in a block.">Peg insertion</a>
+      <div class="short">
+        <a href="#demos"><video id="preview" poster="media/lift-preview.png" loop playsinline muted preload="metadata" src="media/lift-preview.mp4" aria-label="A gripper lifts a red cube in simulation."></video>Cube lifting</a>
+        <button id="toggle-preview" type="button" aria-label="Play cube lifting preview"><svg aria-hidden="true"><use href="#movie"/></svg></button>
+      </div>
+      <a href="#g1"><img src="media/banana-start.png" alt="The Unitree G1 reaches for a banana beside a plate.">Banana pick-and-place</a>
+    </div>
+    <figcaption><strong>BudgetMix</strong> chooses which demonstrations to collect after each policy evaluation. In simulation, it cut costs by up to <a href="#results" data-study="2">50.8%</a> compared with equal-count sampling.</figcaption>
+  </figure>
+  <section id="paper" aria-labelledby="abstract-title">
+    <h2 id="abstract-title">Abstract</h2>
+    <div class="prose">
+      <p>Robot policies are often improved through hill climbing, an iterative process of collecting new demonstration data, updating the policy, and evaluating it. Each hill-climbing step typically has a limited collection budget, and some demonstrations cost substantially more to obtain than others. Collecting data uniformly across available demonstration sources—which may, for instance, differ in task type, demonstrator proficiency, or collection environment (simulation vs. real world)—can be inefficient, as tasks may improve at different rates and plateau at different performance levels, while demonstration sources vary in their collection costs and learning benefits.</p>
+      <p>We study how to allocate each hill-climbing step’s budget to collect a mixture of demonstrations from available sources so that a single policy meets all task-specific success targets at the lowest cumulative collection cost. We propose Budget-Aware Adaptive Data Mixture (BudgetMix), which uses a surrogate model to actively predict how candidate demonstration mixtures affect success rates across tasks. BudgetMix uses these predictions and source-specific collection costs to adapt the demonstration mixture over successive hill-climbing steps under a per-step budget constraint, updating the surrogate as changes in task success rates become observable.</p>
+      <p>Across five simulated settings and a physical Unitree G1 humanoid, experiments with behavioral cloning policies, diffusion policies, and vision-language-action (VLA) models show that BudgetMix reduces cumulative data collection cost by up to half while meeting all task success targets.</p>
+    </div>
+  </section>
+  <section id="method" aria-labelledby="method-title">
+    <h2 id="method-title">How does BudgetMix choose the next batch?</h2>
+    <p class="prose">A robot is learning to pick up and stack cubes. A pickup demonstration costs one unit. If stacking costs twice as much, how should we divide the budget?</p>
+    <p class="prose">Adjust the costs or collect a batch to see how the recommendation changes. Solid lines track simulated evaluations. Dashed lines show the predicted success rate for the next round.</p>
+    <figure class="example">
+      <div class="lab">
+        <div class="settings">
+          <div class="control">
+            <div><label for="budget">Budget per round</label><output for="budget" id="budget-val">24 units</output></div>
+            <input id="budget" type="range" min="10" max="50" value="24" step="1">
+          </div>
+          <div class="control">
+            <div><label for="price">Cost per stacking demo</label><output for="price" id="price-val">2 units</output></div>
+            <input id="price" type="range" min="1" max="5" step="1" value="2">
+          </div>
+          <div class="control">
+            <div><label for="target">Success target</label><output for="target" id="target-val">75%</output></div>
+            <input id="target" type="range" min="50" max="90" step="5" value="75">
+          </div>
+          <div class="lab-actions">
+            <button type="button" id="collect">Collect batch</button>
+            <button type="button" id="reset"><svg aria-hidden="true"><use href="#rotate"/></svg>Reset</button>
+          </div>
+        </div>
+        <div class="graph">
+          <div class="figure-key"><span><i class="dot"></i>Pickup</span><span><i class="dot orange"></i>Stacking</span><span><i class="target-key"></i>Target</span></div>
+          <svg id="learning-plot" viewBox="0 0 465 235" role="img" aria-label="Success at each collection round"></svg>
+        </div>
+      </div>
+      <figcaption role="status" aria-atomic="true"><span id="round"></span> <span id="note"></span></figcaption>
+    </figure>
+    <details id="steps" class="prose">
+      <summary>How is the recommendation calculated?</summary>
+      <p><b>Predict success.</b> BudgetMix fits a Bayesian model to past evaluations. It estimates how each source affects each task. For example, practicing a pickup can also help with stacking because both require a good grasp.</p>
+      <p><b>Compare affordable batches.</b> BudgetMix scores the expected benefit per unit of cost, giving extra weight to slow progress and large gaps. It uses conservative estimates until at least one batch has a 95% predicted chance of meeting every target. Then it compares mean gains among those batches.</p>
+      <p><b>Evaluate again.</b> After training on the selected batch, the robot attempts each task. BudgetMix updates its estimates with these outcomes before choosing another batch.</p>
+      <p class="small">This illustration uses assumed learning parameters, 400 model samples and 100 simulated trials per task for up to ten rounds. The <a href="BudgetMix.pdf#page=3" target="_blank" rel="noopener">paper</a> describes the full method in Section III.</p>
+    </details>
+  </section>
+  <section id="results" aria-labelledby="results-title">
+    <div class="wrap">
+      <div class="heading">
+        <h2 id="results-title">Simulation results</h2>
+        <p>How much does it cost a single policy to meet every task’s target? Select an experiment and vary the conditions to compare collection strategies.</p>
+      </div>
+      <div class="switcher" role="group" aria-label="Simulation setting" id="experiments"></div>
+      <div class="result">
+        <div class="study">
+          <div id="scenes"></div>
+          <h3 id="study-title"></h3>
+          <p id="study-intro"></p>
+          <div id="conditions" role="group" aria-label="Experimental condition"></div>
+        </div>
+        <div class="comparison" aria-live="polite" aria-atomic="true">
+          <h3 id="metric"></h3>
+          <div id="plot"></div>
+          <p id="finding"></p>
+          <p id="reference" class="small"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="demos" aria-labelledby="demos-title">
+    <div class="wrap">
+      <div class="heading">
+        <h2 id="demos-title">Robot videos</h2>
+        <p>The cube-lifting policy learns from simulated and real demonstrations. Each real demonstration costs five times as much as a simulated one.</p>
+      </div>
+      <div class="lift">
+        <div class="lift-top">
+
+          <div class="switcher" id="lift-mode" role="group" aria-label="Cube lift comparison"></div>
+        </div>
+        <div id="lift-panels" aria-live="polite"></div>
+        <div class="player">
+          <button type="button" id="play-lift" aria-label="Play cube lift"><svg viewBox="0 0 24 24"><use href="#movie"/></svg></button>
+          <button type="button" id="restart-lift" aria-label="Restart cube lift"><svg><use href="#rotate"/></svg></button>
+          <input type="range" id="seek-lift" value="0" min="0" step="0.1" max="20" aria-label="Cube lift playback position">
+          <output id="time-lift" for="seek-lift" aria-live="off">0:00 / 0:20</output>
+          <a id="gif-lift" download>Download GIF</a>
+        </div>
+        <p class="small" id="lift-description"></p>
+      </div>
+      <div id="g1" class="g1-heading">
+        <h3>Unitree G1</h3>
+        <p>Both policies trained on 25 banana and 25 tube demonstrations. BudgetMix varied the order of collection, while equal-count sampling added five demonstrations of each task per batch.</p>
+      </div>
+      <div class="robots">
+        <article>
+          <div class="recording" data-clip="banana">
+            <figure><img loading="lazy" src="media/banana-start.png" width="189" height="125" alt="A banana sits to the left of a plate in the G1 head camera."><figcaption>Start</figcaption></figure>
+            <figure><img loading="lazy" src="media/banana-end.png" width="189" height="125" alt="The robot’s hand places the banana on the plate."><figcaption>Outcome</figcaption></figure>
+          </div>
+          <div class="caption"><h3>Banana pick-and-place</h3><span class="media-status"></span></div>
+        </article>
+        <article>
+          <div class="recording" data-clip="tube">
+            <figure><img loading="lazy" src="media/tube-start.png" width="189" height="125" alt="The G1 hand reaches toward an upright tube."><figcaption>Start</figcaption></figure>
+            <figure><img loading="lazy" src="media/tube-end.png" width="189" height="125" alt="The G1 hand lifts the tube."><figcaption>Outcome</figcaption></figure>
+          </div>
+          <div class="caption"><h3>Tube lift</h3><span class="media-status"></span></div>
+        </article>
+      </div>
+      <p class="small footage-note">These stills show the G1’s view after 50 demonstrations. Full recordings will follow.</p>
+      <div class="timeline">
+        <div class="scrub">
+          <h3>Collection schedule</h3>
+          <p>Select a checkpoint to compare the policies.</p>
+          <fieldset><legend>Total demonstrations</legend><div class="ticks" id="checkpoints"></div></fieldset>
+          <div id="schedule"></div>
+        </div>
+        <div class="outcomes" aria-live="polite" aria-atomic="true">
+          <h3>Success by task</h3>
+          <div id="observed"></div>
+          <p class="small" id="g1-note"></p>
+        </div>
+      </div>
+      <p class="small caution">Neither policy met both 90% targets at 50 demonstrations. With six banana trials and nine tube trials per checkpoint, the experiment cannot isolate the effect of collection order from variation in training or demonstrations.</p>
+    </div>
+  </section>
+</main>
+<footer><a href="BudgetMix.pdf" target="_blank" rel="noopener">Paper (PDF)</a><a href="mailto:xinyua11@asu.edu">Contact</a><a href="#overview">Back to top ↑</a></footer>
+</body>
+</html>
